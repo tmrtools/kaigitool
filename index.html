@@ -195,6 +195,13 @@
   .rv-empty { color: var(--muted); font-size: .88rem; margin: 0 0 6px; }
 
   /* ② あとで話す */
+  .controls .defer-btn { background: #eef1fb; color: #3d4f86; border-color: #c4cbe6; font-weight: 700; }
+  .defer-panel { margin: 10px 0 0; padding: 10px 12px; border: 1px solid #c4cbe6; border-radius: 10px; background: #f5f7fd; }
+  .defer-lead { margin: 0 0 8px; font-size: .9rem; line-height: 1.5; }
+  .defer-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .defer-btns button { min-height: 42px; padding: 6px 14px; }
+  .badge.defer { background: #6b7bb8; }
+  .agenda li.deferred .status { background: #e3e7f5; color: #3d4f86; }
   .controls .park-btn { background: #fff3d6; color: #7a5a06; border-color: #ecd28a; font-weight: 700; }
   .park { margin-top: 12px; border: 1px dashed #d6b34a; background: #fffaf0; border-radius: 10px; padding: 10px 12px; }
   .park-head { display: flex; justify-content: space-between; align-items: center; color: #7a5a06; font-weight: 700; margin-bottom: 8px; }
@@ -1059,6 +1066,7 @@
         <li><b>💬 Teams 用にコピー</b>：Teams のチャットに貼り付けると、見出し・番号付きの一覧・資料のリンクがそのまま表示されます。</li>
         <li><b>➡ 次の会議を準備</b>：議題を「持ち越し・保留だけ残す／同じ議題を使う／空にする」から選んで、次の会議の準備画面に切り替えます。参加者・司会・書記・TODO・履歴はそのまま引き継ぎます。</li>
         <li><b>🅿 あとで話す</b>の行き先は、会議結果でも変えられます。「TODO」を選ぶと、その場で担当（出席者から選ぶ・手入力）と期間（開始〜期限）、WBSツール登録を決められます。「次回の議題」にしたものは次の会議の議題に追加され、「TODO」にしたものはメモした議題の TODO になります。</li>
+        <li><b>↪ 後回し</b>：会議中、今の議題を中断して「次の議題の後」か「最後」に回します。話した時間・記録・TODO はそのままで、その議題に戻ってきたら残りの持ち時間で続きから計ります。アジェンダには「後回し」と話した時間が出ます。</li>
         <li><b>🗒 付箋ボード</b>：📝 TODO一覧の「🗒 付箋ボード」で、TODO を付箋の形で「担当（縦）× 期限（横：期限切れ／今週／来週／それ以降／期限なし）」に並べます。付箋の色は期限の状態（赤＝期限切れ、黄＝3日以内、緑＝余裕あり、灰＝開始前）、左端の線は担当者ごとの色です。付箋を押すと「✓ 完了」「✏ 編集」「📋 リストで見る」。「⛶ 大きく表示」で画面いっぱいに出せるので、会議の冒頭にモニターへ映すと便利です。スマホでは担当ごとの縦並びになります。絞り込み（担当・時期・出どころ・WBSツール）は付箋ボードにも効きます。</li>
         <li><b>🗒 会議外の TODO</b>：会議以外で決まったことは、📝 TODO一覧の「＋ TODO を追加」で登録します（やること・担当・期間・WBSツール・どこで決まったか）。メールなどから何件もあるときは「📥 まとめて貼り付け」に1行1件「やること / 担当 / 期限」で貼り付けます。一覧では「🗒 会議外」の印が付き、「✏ 編集」で直す・削除ができます（会議で決めた TODO も同じように直せます）。編集の画面では、やることの欄で Enter を押すと改行、Ctrl＋Enter で保存です。次の会議の「前回までの TODO を確認」にも出ます。</li>
         <li><b>📝 TODO一覧</b>：これまでの会議の TODO を期限の近い順に表示します。担当・時期（着手中／開始前）・WBSツールで絞り込み、チェックで完了にできます。「🗂 WBSツール未登録 ○件」を押すと未登録だけになり、「📋 表示中のTODOをコピー」でWBSツールへの入力に使えます。入力したら「✓ 登録済みにする」を押します。</li>
@@ -1211,6 +1219,16 @@
       <button id="btnReset" class="danger" disabled>リセット</button>
       <button id="btnMini" class="secondary" title="資料の上に小さく表示するタイマー">🗗 ミニタイマー</button>
       <button id="btnPark" class="secondary park-btn hidden" title="脱線した話題をメモして本題に戻る（タイマーは止まりません）">🅿 あとで話す</button>
+      <button id="btnDefer" class="secondary defer-btn hidden" aria-expanded="false" aria-controls="deferPanel" title="今の議題を中断して、あとで続きから話す">↪ 後回し</button>
+    </div>
+    <!-- 今の議題を後回しにする -->
+    <div id="deferPanel" class="defer-panel hidden" role="group" aria-label="今の議題を後回しにする">
+      <p id="deferLead" class="defer-lead"></p>
+      <div class="defer-btns">
+        <button type="button" data-defer="next" id="btnDeferNext">↪ 次の議題の後に回す</button>
+        <button type="button" data-defer="end" class="secondary" id="btnDeferEnd">⤓ 最後に回す</button>
+        <button type="button" data-defer="cancel" class="secondary">キャンセル</button>
+      </div>
     </div>
 
     <!-- あとで話す（脱線した話題のメモ・会議中のみ） -->
@@ -1538,6 +1556,7 @@
     r.roles = normRoles(r.roles);
     normNotes(r.notes, names, r.meetingStart);
     // あとで話す：[{id, text, itemId（メモした時の議題）, dest: 'next'|'todo'|'none', todoId}]
+    r.deferred = (Array.isArray(r.deferred) ? r.deferred : []).map(String);
     r.parked = (Array.isArray(r.parked) ? r.parked : []).filter(x => x && typeof x.text === 'string' && x.text.trim())
       .map(x => ({ id: String(x.id || Math.random().toString(36).slice(2)), text: x.text.slice(0, 200), itemId: String(x.itemId || ''),
         dest: PARK_DESTS.includes(x.dest) ? x.dest : 'next', todoId: String(x.todoId || '') }));
@@ -1605,7 +1624,7 @@
   const el = {
     timer: $('timer'), label: $('timerLabel'), topic: $('timerTopic'), time: $('timerTime'),
     sub: $('timerSub'), paused: $('pausedBadge'),
-    start: $('btnStart'), pause: $('btnPause'), next: $('btnNext'), reset: $('btnReset'),
+    start: $('btnStart'), pause: $('btnPause'), next: $('btnNext'), reset: $('btnReset'), defer: $('btnDefer'), deferPanel: $('deferPanel'), deferLead: $('deferLead'), deferNext: $('btnDeferNext'), deferEnd: $('btnDeferEnd'),
     progressBar: $('progressBar'), progressText: $('progressText'),
     form: $('addForm'), title: $('title'), minutes: $('minutes'),
     presenter: $('presenter'), timerPresenter: $('timerPresenter'), goal: $('goal'), kind: $('kind'),
@@ -1708,7 +1727,7 @@
   function projectedEnd() {
     const r = state.run;
     let remain = Math.max(0, effMs(r.idx) - currentElapsed());
-    for (let i = r.idx + 1; i < state.items.length; i++) remain += effMs(i);
+    for (let i = r.idx + 1; i < state.items.length; i++) remain += Math.max(0, effMs(i) - (r.elapsed[i] || 0));
     return Date.now() + remain;
   }
 
@@ -1783,6 +1802,7 @@
       people: clone(state.people),                   // この会議の参加者（名簿から写す）
       roles: clone(state.roles),
       parked: [],                                    // あとで話す
+      deferred: [],                                  // 後回しにした議題（議題の id）
     };
     beep();
     save(); render();
@@ -1825,6 +1845,50 @@
     }
     save(); render();
   }
+  // ---------- 今の議題を後回しにする ----------
+  // 経過時間と記録はそのまま、議題を「次の議題の後」か「最後」へ動かして、次の議題を始める。
+  // 戻ってきたら、残りの持ち時間で続きから計る
+  let deferOpen = false;
+  const isDeferred = i => !!state.run && (state.run.deferred || []).includes(state.items[i].id);
+  function canDefer() { const r = state.run; return runActive() && nextActive(r.idx + 1) !== -1; }
+  function deferCurrent(where) {
+    if (!canDefer()) return;
+    const r = state.run, i = r.idx, ni = nextActive(i + 1), item = state.items[i];
+    ensureAudio();
+    const now = Date.now();
+    if (r.status === 'running') r.elapsed[i] += now - r.startedAt;
+    // i を取り除くと後ろが1つ詰まるので、元の ni の位置に入れると ni の議題の後になる
+    const to = where === 'end' ? state.items.length - 1 : ni;
+    [state.items, r.elapsed, r.notes, r.plan, r.skipped, r.added].forEach(a => { const [v] = a.splice(i, 1); a.splice(to, 0, v); });
+    if (!r.deferred.includes(item.id)) r.deferred.push(item.id);
+    r.idx = nextActive(i);
+    r.status = 'running';
+    r.startedAt = now;
+    deferOpen = false;
+    notesPanelKey = '';
+    beep();
+    save(); render();
+    showInfo(`↪ 「${item.title}」を${where === 'end' ? '最後' : '次の議題の後'}に回しました。話した ${fmt(r.elapsed[to])} と記録はそのままで、戻ってきたら続きから計ります`);
+    el.next.focus({ preventScroll: true });
+  }
+  function renderDefer() {
+    const r = state.run, ok = canDefer();
+    el.defer.classList.toggle('hidden', !ok);
+    if (!ok) deferOpen = false;
+    el.defer.setAttribute('aria-expanded', String(deferOpen));
+    el.deferPanel.classList.toggle('hidden', !deferOpen);
+    if (!deferOpen) return;
+    const ni = nextActive(r.idx + 1), last = (() => { let k = -1; for (let i = r.idx + 1; i < state.items.length; i++) if (!r.skipped[i]) k = i; return k; })();
+    el.deferLead.textContent = `「${state.items[r.idx].title}」を中断して、次の議題「${state.items[ni].title}」に進みます。話した時間と記録はそのままで、戻ってきたら続きから計ります。`;
+    el.deferEnd.classList.toggle('hidden', last === ni);  // 残りが1つなら「次の後」と「最後」は同じ
+  }
+  function toggleDefer() {
+    if (!canDefer()) return;
+    deferOpen = !deferOpen;
+    renderDefer();
+    if (deferOpen) el.deferNext.focus();
+  }
+
   // ---------- 時間調整 ----------
   const runActive = () => !!state.run && state.run.status !== 'done';
   function extendCurrent(m) {
@@ -2119,6 +2183,7 @@
     const r = state.run, active = runActive();
     const list = (r && r.parked) || [];
     el.park.classList.toggle('hidden', !active);
+    renderDefer();
     if (!active) parkOpen = false;
     el.parkPanel.classList.toggle('hidden', !active || (!parkOpen && !list.length));
     el.parkCount.textContent = list.length ? `${list.length}件` : '';
@@ -3250,7 +3315,7 @@
     for (let i = r ? r.idx + 1 : 0; i < n; i++) {
       if (r && r.skipped[i]) continue;
       out[i] = t;
-      t += effMs(i);
+      t += r ? Math.max(0, effMs(i) - (r.elapsed[i] || 0)) : effMs(i);
     }
     return out;
   }
@@ -3295,10 +3360,11 @@
         const st = itemState(i);
         const dis = locked ? 'disabled' : '';
         const ed = editing.id === item.id;
-        return `<li class="${st}${ed ? ' editing' : ''}" data-i="${i}">
-          <span class="status">${labels[st]}</span>
+        const df = isDeferred(i) && st === 'todo';
+        return `<li class="${st}${df ? ' deferred' : ''}${ed ? ' editing' : ''}" data-i="${i}">
+          <span class="status">${df ? '後回し' : labels[st]}</span>
           <span class="num">${i + 1}.</span>
-          <span class="name">${escapeHtml(item.title)}${isAdded(i) ? (item.fromPark ? '<span class="badge park">あとで話すから</span>' : '<span class="badge 追加">追加</span>') : ''}${carryBadge(item)}${statusBadge(i)}${item.presenter ? `<span class="who">担当：${escapeHtml(item.presenter)}</span>` : ''}${goalLineHTML(item)}${linksOf(item).length ? `<span class="links">${linksOf(item).map(l => linkA(l)).join('')}</span>` : ''}</span>
+          <span class="name">${escapeHtml(item.title)}${isAdded(i) ? (item.fromPark ? '<span class="badge park">あとで話すから</span>' : '<span class="badge 追加">追加</span>') : ''}${carryBadge(item)}${statusBadge(i)}${isDeferred(i) && state.run.elapsed[i] && st === 'todo' ? `<span class="badge defer" title="話した時間（戻ってきたら続きから計ります）">${fmt(state.run.elapsed[i])} 話した</span>` : ''}${item.presenter ? `<span class="who">担当：${escapeHtml(item.presenter)}</span>` : ''}${goalLineHTML(item)}${linksOf(item).length ? `<span class="links">${linksOf(item).map(l => linkA(l)).join('')}</span>` : ''}</span>
           <span class="br"></span>
           <span class="mins">${st === 'skipped' ? '—' : effMin(i) + '分'}${isChanged(i) || st === 'skipped' ? `<small>当初${item.minutes}分</small>` : ''}<small class="at hidden" data-at="${i}" title="開始の見込み時刻"></small></span>
           <span class="ops">${opsHTML(i, st, active, dis)}</span>
@@ -3971,7 +4037,7 @@
     const elapsed = currentElapsed();
     const remain = effMs(r.idx) - elapsed;
 
-    el.label.textContent = `議題 ${r.idx + 1} / ${state.items.length}`;
+    el.label.textContent = `議題 ${r.idx + 1} / ${state.items.length}` + (isDeferred(r.idx) ? '・後回しから再開' : '');
     el.topic.textContent = item.title;
     setTimerGoal(item);
     el.timerPresenter.textContent = presenterLine(item);
@@ -4007,6 +4073,7 @@
     let done = 0;
     for (let i = 0; i < r.idx; i++) done += effMs(i);
     done += Math.min(elapsed, effMs(r.idx));
+    for (let i = r.idx + 1; i < state.items.length; i++) done += Math.min(r.elapsed[i] || 0, effMs(i));  // 後回しにした議題の話した分
     const total = totalMinutes() * 60000;
     setProgress(total ? done / total : 0);
 
@@ -4077,7 +4144,7 @@
       const p = effMs(i), a = r.elapsed[i] || 0;
       const n = r.notes[i];
       tp += p; ta += a;
-      const head = `${i + 1}. ${item.carry ? (item.carry === '保留' ? '［前回保留］' : item.carry === 'あとで' ? '［前回のあとで話す］' : '［前回持ち越し］') : ''}${isAdded(i) ? '［追加］' : ''}${isReport(item) ? '［報告］' : ''}${item.title}` + (item.presenter ? `（担当：${item.presenter}）` : '');
+      const head = `${i + 1}. ${item.carry ? (item.carry === '保留' ? '［前回保留］' : item.carry === 'あとで' ? '［前回のあとで話す］' : '［前回持ち越し］') : ''}${isAdded(i) ? '［追加］' : ''}${isDeferred(i) ? '［後回し］' : ''}${isReport(item) ? '［報告］' : ''}${item.title}` + (item.presenter ? `（担当：${item.presenter}）` : '');
       if (r.skipped[i]) {
         lines.push(`${head}　［次回へ］当初${fmt(orig)}・今回は実施せず`);
       } else {
@@ -5133,6 +5200,14 @@
   el.reviewDim.addEventListener('click', () => closeReview(false));
   el.pause.addEventListener('click', togglePause);
   el.next.addEventListener('click', next);
+  el.defer.addEventListener('click', toggleDefer);
+  el.deferPanel.addEventListener('click', e => {
+    const b = e.target.closest('button[data-defer]');
+    if (!b) return;
+    if (b.dataset.defer === 'cancel') { deferOpen = false; renderDefer(); el.defer.focus(); return; }
+    deferCurrent(b.dataset.defer);
+  });
+  el.deferPanel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); deferOpen = false; renderDefer(); el.defer.focus(); } });
   el.reset.addEventListener('click', reset);
   el.copy.addEventListener('click', copyResult);
   el.mail.addEventListener('click', sendMail);
